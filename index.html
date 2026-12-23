@@ -76,6 +76,9 @@
   }
   .title-main { margin: 0; color: #111; font-size: clamp(42px, 12vw, 68px); line-height: 1; font-weight: 950; letter-spacing: .025em; }
   .title-sub { margin: 12px 0 0; color: #222; font-size: clamp(17px, 4.8vw, 25px); font-weight: 850; letter-spacing: .04em; }
+  .period-wrap { width: min(92vw, 470px); margin: 0 0 13px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .period-label { font-size: 14px; font-weight: 750; color: #203b4b; }
+  .period-select { max-width: 100%; min-height: 40px; padding: 7px 34px 7px 12px; border: 1.5px solid #526f80; border-radius: 8px; background: #fff; color: #111; font-size: 14px; font-weight: 700; }
   .board {
     width: min(92vw, 470px); aspect-ratio: 1 / 1;
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -162,12 +165,16 @@
     </div>
   </div>
   <header class="title-wrap">
-    <div class="title-kicker">Akashi - Photos - Larry</div>
-    <h1 class="title-main">BINGO!!</h1>
-    <p class="title-sub">明石公園/明石城フォトラリー</p>
+    <h1>明石の観光に<span class="light">”灯”</span>を</h1>
     <div class="title-rule" aria-hidden="true"></div>
   </header>
 
+  <div class="period-wrap">
+    <select class="period-select" id="periodSelect">
+      <option value="BINGO!!">BINGO!!</option>
+      <option value="明石公園/明石城フォトラリー">明石公園/明石城フォトラリー</option>
+    </select>
+  </div>
   <main class="board" id="board" aria-label="写真ビンゴカード">
     <button class="cell" type="button" aria-label="1マス目に写真を追加"><span class="cell-number">1</span><span class="placeholder">＋</span></button>
     <button class="cell" type="button" aria-label="2マス目に写真を追加"><span class="cell-number">2</span><span class="placeholder">＋</span></button>
@@ -204,9 +211,21 @@
   const xButton = document.getElementById('xButton');
   const instagramButton = document.getElementById('instagramButton');
   const statusMessage = document.getElementById('statusMessage');
+  const periodSelect = document.getElementById('periodSelect');
   const noticeOverlay = document.getElementById('noticeOverlay');
   const noticeClose = document.getElementById('noticeClose');
   const hashtag = '#明石の観光に灯を';
+  const periodCookie = 'akashi_photorally_period';
+  function readPeriodCookie() {
+    const item = document.cookie.split('; ').find(row => row.startsWith(periodCookie + '='));
+    return item ? decodeURIComponent(item.split('=').slice(1).join('=')) : '';
+  }
+  function savePeriodCookie(value) {
+    document.cookie = periodCookie + '=' + encodeURIComponent(value) + '; max-age=31536000; path=/; SameSite=Lax';
+  }
+  const savedPeriod = readPeriodCookie();
+  if ([...periodSelect.options].some(option => option.value === savedPeriod)) periodSelect.value = savedPeriod;
+  periodSelect.addEventListener('change', () => savePeriodCookie(periodSelect.value));
   const dbName = 'akashiTourismBingoDB';
   const storeName = 'photos';
   let selectedCell = null;
@@ -416,14 +435,28 @@
     if (!ctx) throw new Error('画像を作成できませんでした。');
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillStyle = '#111111';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '900 100px sans-serif';
-    ctx.fillText('BINGO!!', outputSize / 2, 88);
-    ctx.font = 'bold 42px sans-serif';
-    ctx.fillText('明石公園/明石城フォトラリー', outputSize / 2, 165);
+    ctx.font = 'bold 54px sans-serif';
+    const titleLeft = '明石の観光に';
+    const titleGold = '”灯”';
+    const titleRight = 'を';
+    const titleWidth = ctx.measureText(titleLeft).width + ctx.measureText(titleGold).width + ctx.measureText(titleRight).width;
+    let titleX = (outputSize - titleWidth) / 2;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#111111';
+    ctx.fillText(titleLeft, titleX, 95);
+    titleX += ctx.measureText(titleLeft).width;
+    ctx.fillStyle = '#c49a3a';
+    ctx.fillText(titleGold, titleX, 95);
+    titleX += ctx.measureText(titleGold).width;
+    ctx.fillStyle = '#111111';
+    ctx.fillText(titleRight, titleX, 95);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.fillStyle = '#526f80';
+    ctx.fillText('期間：' + periodSelect.value, outputSize / 2, 155);
 
-    const gridX = 40, gridY = 250, gridSize = 1120, cellSize = gridSize / 3;
+    const gridX = 40, gridY = 220, gridSize = 1085, cellSize = gridSize / 3;
     for (let i = 0; i < cells.length; i++) {
       const img = cells[i].querySelector('img');
       if (!img) throw new Error('まだ写真が入っていないマスがあります。');
@@ -485,7 +518,7 @@
     try {
       const blob = await createCardBlob();
       const file = new File([blob], `明石公園_明石城フォトラリー_BINGO.png`, { type: 'image/png' });
-      const shareData = { files: [file], title: '明石公園/明石城フォトラリー BINGO!!', text: hashtag };
+      const shareData = { files: [file], title: '明石公園/明石城フォトラリー', text: hashtag };
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share(shareData);
         announce('共有画面を開きました。共有先のアプリを選択してください。');
