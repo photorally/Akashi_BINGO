@@ -269,6 +269,32 @@
     });
   }
 
+  async function deleteSavedPhoto(slot) {
+    const database = await openDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(storeName, 'readwrite');
+      transaction.objectStore(storeName).delete(slot);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error('写真を削除できませんでした。'));
+      transaction.onabort = () => reject(transaction.error || new Error('写真の削除が中断されました。'));
+    });
+  }
+
+  function clearPhotoDisplay(cell) {
+    const img = cell.querySelector('img');
+    if (img) {
+      if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+      previewUrls.delete(img.src);
+      img.remove();
+    }
+    if (!cell.querySelector('.placeholder')) {
+      const placeholder = document.createElement('span');
+      placeholder.className = 'placeholder';
+      placeholder.textContent = '＋';
+      cell.appendChild(placeholder);
+    }
+  }
+
   function showPhoto(cell, blob) {
     const oldImage = cell.querySelector('img');
     if (oldImage && oldImage.src.startsWith('blob:')) URL.revokeObjectURL(oldImage.src);
@@ -302,10 +328,26 @@
   }
 
   cells.forEach((cell, index) => {
-    cell.addEventListener('click', () => {
+    cell.addEventListener('click', async () => {
+      // 写真が入っているマスは、最初のタップで削除確認だけを行う。
+      if (cell.querySelector('img')) {
+        const confirmed = window.confirm(`${index + 1}マス目の写真を削除しますか？\n削除すると、保存されている写真も消去されます。`);
+        if (!confirmed) return;
+        try {
+          await deleteSavedPhoto(index);
+          clearPhotoDisplay(cell);
+          updateActionButtons();
+          announce(`${index + 1}マス目の写真を削除しました。もう一度マスをタップすると撮影できます。`);
+        } catch (error) {
+          console.error(error);
+          announce(error.message || '写真を削除できませんでした。');
+        }
+        return;
+      }
+
+      // 空のマスをタップした場合のみカメラ／写真選択を起動する。
       selectedCell = cell;
       input.value = '';
-      // input.click() はユーザーのタップ操作の中で直接実行する。
       input.click();
     });
   });
