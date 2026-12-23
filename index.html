@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#b9e6e3">
+<title>明石の観光に灯を</title>
+<style>
+  * { box-sizing: border-box; }
+  html { min-height: 100%; }
+  body {
+    position: relative; isolation: isolate;
+    margin: 0; min-height: 100vh; color: #111;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 14px 16px 20px;
+    background: #b9e6e9;
+  }
+  /* 空色から草原の淡い緑へ、なめらかにつながるシンプルな背景 */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(to bottom, #a8d9f2 0%, #c8e7e9 55%, #b9d9a5 100%);
+  }
+  .notice-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    display: flex; align-items: center; justify-content: center;
+    padding: 22px; background: rgba(0,0,0,.48);
+  }
+  /* .notice-overlay の display:flex が hidden を上書きしないようにする */
+  .notice-overlay[hidden] { display: none !important; }
+  .notice-dialog {
+    width: min(100%, 420px); padding: 23px 20px 20px;
+    border-radius: 16px; background: #fff; color: #222;
+    box-shadow: 0 12px 40px rgba(0,0,0,.25);
+  }
+  .notice-dialog h2 {
+    margin: 0 0 12px; font-size: 19px; text-align: center;
+  }
+  .notice-dialog p {
+    margin: 0; font-size: 14px; line-height: 1.75;
+  }
+  .notice-close {
+    width: 100%; min-height: 46px; margin-top: 18px;
+    border: 0; border-radius: 9px; background: #171717;
+    color: #fff; font-size: 15px; font-weight: 750; cursor: pointer;
+  }
+  h1 {
+    margin: 5px 0 22px; text-align: center;
+    font-size: clamp(27px, 7vw, 42px); line-height: 1.3;
+    font-weight: 900; letter-spacing: .02em;
+  }
+  .light { color: #e0ad00; }
+  .period-wrap {
+    width: min(92vw, 470px); margin: 0 0 17px;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .period-wrap label { font-size: 14px; font-weight: 800; }
+  #periodSelect {
+    width: 100%; min-height: 46px; padding: 10px 42px 10px 13px;
+    border: 1.5px solid #222; border-radius: 8px;
+    background: rgba(255,255,255,.94); color: #111;
+    font-size: 16px; font-weight: 700;
+  }
+  .board {
+    width: min(92vw, 470px); aspect-ratio: 1 / 1;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    border: 2px solid #111; background: rgba(255,255,255,.82);
+    box-shadow: 0 5px 18px rgba(0,0,0,.12);
+  }
+  .cell {
+    min-width: 0; min-height: 0; padding: 0; border: 1px solid #111;
+    background: rgba(255,255,255,.82); position: relative;
+    overflow: hidden; cursor: pointer; aspect-ratio: 1 / 1;
+  }
+  .cell img {
+    width: 100%; height: 100%; display: block;
+    aspect-ratio: 1 / 1; object-fit: cover; object-position: center;
+  }
+  .cell-number {
+    position: absolute; top: 7px; left: 7px; z-index: 2;
+    width: clamp(24px, 7vw, 32px); height: clamp(24px, 7vw, 32px);
+    display: grid; place-items: center; border-radius: 50%;
+    color: #fff; background: rgba(0,0,0,.72);
+    font-size: 14px; line-height: 1; font-weight: 800;
+    pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.3);
+  }
+  .cell .placeholder {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    color: #555; font-size: clamp(12px, 3.5vw, 16px); font-weight: 700;
+  }
+  .cell:focus-visible { outline: 4px solid #e0ad00; outline-offset: -4px; }
+  .actions {
+    width: min(92vw, 470px); display: grid; grid-template-columns: 1fr;
+    gap: 9px; margin-top: 17px;
+  }
+  .action-button {
+    width: 100%; min-height: 46px; padding: 12px 16px; border: 0;
+    border-radius: 9px; background: #171717; color: #fff;
+    font-size: 15px; font-weight: 750; cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0,0,0,.12);
+  }
+  .action-button.secondary { background: #fff; color: #111; border: 1.5px solid #222; }
+  .action-button.x-button { background: #000; color: #fff; border: 1px solid #000; }
+  .action-button.instagram-button {
+    background: linear-gradient(115deg, #833ab4 0%, #c13584 38%, #e1306c 68%, #f77737 100%);
+    color: #fff; border: 0;
+  }
+  .action-button[hidden] { display: none; }
+  .hint { margin: 13px 0 0; color: #273b39; font-size: 13px; text-align: center; line-height: 1.6; }
+  #statusMessage { min-height: 1.3em; font-weight: 700; }
+  .bottom-row {
+    width: min(100%, 470px); margin-top: auto; padding-top: 22px;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 12px;
+  }
+  .site-footer {
+    min-width: 0; color: #203b32; font-size: 11px; line-height: 1.65;
+    text-align: left; text-shadow: 0 1px 3px rgba(255,255,255,.55);
+  }
+  .site-footer .committee { font-weight: 800; }
+  .counter {
+    flex: 0 0 auto; margin: 0; padding: 0 0 2px;
+    text-align: right; color: #263b38; font-size: 11px;
+    text-shadow: 0 1px 3px rgba(255,255,255,.55);
+  }
+  @media (max-width: 370px) {
+    .bottom-row { align-items: flex-start; flex-direction: column; }
+    .counter { align-self: flex-end; }
+  }
+  #cameraInput { position: fixed; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  @media (min-width: 520px) {
+    .actions { grid-template-columns: 1fr 1fr; }
+    #saveButton { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+  <div class="notice-overlay" id="noticeOverlay" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+    <div class="notice-dialog">
+      <h2 id="noticeTitle">ご利用前の注意</h2>
+      <p>
+        撮影した写真は、このブラウザ内（IndexedDB）に保存されます。期間設定にはCookieを使用します。<br><br>
+        ブラウザのデータ削除、プライベートモードの利用、端末・ブラウザの変更などにより、保存した写真が消える場合があります。
+      </p>
+      <button class="notice-close" id="noticeClose" type="button">閉じる</button>
+    </div>
+  </div>
+  <h1>明石の観光に<span class="light">”灯”</span>を</h1>
+
+  <div class="period-wrap">
+    <label for="periodSelect">期間を選択</label>
+    <select id="periodSelect">
+      <option value="実証実験用">実証実験用</option>
+      <option value="本番用">本番用</option>
+    </select>
+  </div>
+
+  <main class="board" id="board" aria-label="写真ビンゴカード">
+    <button class="cell" type="button" aria-label="1マス目に写真を追加"><span class="cell-number">1</span><span class="placeholder">＋</span></button>
+    <button class="cell" type="button" aria-label="2マス目に写真を追加"><span class="cell-number">2</span><span class="placeholder">＋</span></button>
+    <button class="cell" type="button" aria-label="3マス目に写真を追加"><span class="cell-number">3</span><span class="placeholder">＋</span></button>
+    <button class="cell" type="button" aria-label="4マス目に写真を追加"><span class="cell-number">4</span><span class="placeholder">＋</span></button>
+    <button class="cell" type="button" aria-label="5マス目に写真を追加"><span class="cell-number">5</span><span class="placeholder">＋</span></button>
+    <button class="cell" type="button" aria-label="6マス目に写真を追加"><span class="cell-number">6</span><span class="placeholder">＋</span></button>
+    <button class="cell" type="button" aria-label="7マス目に写真を追加"><span class="cell-number">7</span><span class="placeholder">＋</span></button>
+    <button class="cell" type="button" aria-label="8マス目に写真を追加"><span class="cell-number">8</span><span class="placeholder">＋</span></button>
+    <button class="cell" type="button" aria-label="9マス目に写真を追加"><span class="cell-number">9</span><span class="placeholder">＋</span></button>
+  </main>
+
+  <input id="cameraInput" type="file" accept="image/*" capture="environment">
+  <div class="actions">
+    <button class="action-button secondary" id="saveButton" hidden>画像を保存する</button>
+    <button class="action-button x-button" id="xButton" hidden>Xに投稿する</button>
+    <button class="action-button instagram-button" id="instagramButton" hidden>Instagramに投稿する</button>
+  </div>
+  <p class="hint">マスをタップすると、スマートフォンでは背面カメラの起動を試みます。<br>端末・ブラウザによっては写真ライブラリが表示されます。</p>
+  <p class="hint" id="statusMessage" role="status" aria-live="polite"></p>
+  <div class="bottom-row">
+    <footer class="site-footer">
+      <div class="committee">明石の観光に”灯”を　実行委員会</div>
+      <div>後援：○○高校</div>
+    </footer>
+    <div class="counter">このページを開いた回数：<span id="openCount">1</span>回</div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+  const cells = [...document.querySelectorAll('.cell')];
+  const input = document.getElementById('cameraInput');
+  const saveButton = document.getElementById('saveButton');
+  const xButton = document.getElementById('xButton');
+  const instagramButton = document.getElementById('instagramButton');
+  const countElement = document.getElementById('openCount');
+  const periodSelect = document.getElementById('periodSelect');
+  const statusMessage = document.getElementById('statusMessage');
+  const noticeOverlay = document.getElementById('noticeOverlay');
+  const noticeClose = document.getElementById('noticeClose');
+  const hashtag = '#明石の観光に”灯”を';
+  const dbName = 'akashiTourismBingoDB';
+  const storeName = 'photos';
+  let selectedCell = null;
+  let dbPromise;
+  const previewUrls = new Set();
+
+  function announce(message) { statusMessage.textContent = message; }
+  function copyHashtag() {
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(hashtag).catch(() => {}); } catch (_) {}
+  }
+
+  // Cookieには容量の小さい設定値を保存。写真本体はIndexedDBに保存する。
+  function setCookie(name, value, days = 365) {
+    try {
+      document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; max-age=${days * 86400}; path=/; SameSite=Lax`;
+    } catch (_) { /* file:// などCookie非対応環境ではIndexedDB側を利用 */ }
+  }
+  function getCookie(name) {
+    try {
+      const prefix = encodeURIComponent(name) + '=';
+      const found = document.cookie.split('; ').find(item => item.startsWith(prefix));
+      return found ? decodeURIComponent(found.slice(prefix.length)) : null;
+    } catch (_) { return null; }
+  }
+  const savedPeriod = getCookie('akashiBingoPeriod');
+  if (savedPeriod === '実証実験用' || savedPeriod === '本番用') periodSelect.value = savedPeriod;
+  periodSelect.addEventListener('change', () => setCookie('akashiBingoPeriod', periodSelect.value));
+  setCookie('akashiBingoPeriod', periodSelect.value);
+
+  // 起動時の注意ダイアログは、閉じるボタンが押されるまで画面中央に表示する。
+  noticeClose.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    noticeOverlay.hidden = true;
+    noticeOverlay.setAttribute('aria-hidden', 'true');
+  });
+
+  // 起動回数（同じブラウザ内）
+  try {
+    const countKey = 'akashiTourismOpenCount';
+    const count = Number(localStorage.getItem(countKey) || 0) + 1;
+    localStorage.setItem(countKey, String(count));
+    countElement.textContent = String(count);
+  } catch (_) { countElement.textContent = '—'; }
+
+  function openDatabase() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('このブラウザは画像の長期保存に対応していません。'));
+      const request = indexedDB.open(dbName, 1);
+      request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains(storeName)) database.createObjectStore(storeName, { keyPath: 'slot' });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('保存領域を開けませんでした。'));
+    });
+    return dbPromise;
+  }
+
+  async function storePhoto(slot, blob) {
+    const database = await openDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(storeName, 'readwrite');
+      transaction.objectStore(storeName).put({ slot, blob, savedAt: Date.now() });
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error('写真を保存できませんでした。'));
+      transaction.onabort = () => reject(transaction.error || new Error('写真の保存が中断されました。'));
+    });
+  }
+
+  async function getSavedPhotos() {
+    const database = await openDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(storeName, 'readonly');
+      const request = transaction.objectStore(storeName).getAll();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error || new Error('保存済み写真を読み込めませんでした。'));
+    });
+  }
+
+  function showPhoto(cell, blob) {
+    const oldImage = cell.querySelector('img');
+    if (oldImage && oldImage.src.startsWith('blob:')) URL.revokeObjectURL(oldImage.src);
+    const url = URL.createObjectURL(blob);
+    previewUrls.add(url);
+    let img = oldImage;
+    if (!img) {
+      img = document.createElement('img');
+      img.alt = '保存された写真';
+      const placeholder = cell.querySelector('.placeholder');
+      if (placeholder) placeholder.remove();
+      cell.appendChild(img);
+    }
+    img.src = url;
+  }
+
+  async function restorePhotos() {
+    try {
+      const photos = await getSavedPhotos();
+      for (const record of photos) {
+        if (Number.isInteger(record.slot) && record.slot >= 0 && record.slot < cells.length && record.blob) {
+          showPhoto(cells[record.slot], record.blob);
+        }
+      }
+      updateActionButtons();
+      if (photos.length) announce('このブラウザに保存されていた写真を復元しました。');
+    } catch (error) {
+      console.warn(error);
+      announce('写真の自動復元ができませんでした。HTTPSのページとして開いているか確認してください。');
+    }
+  }
+
+  cells.forEach((cell, index) => {
+    cell.addEventListener('click', () => {
+      selectedCell = cell;
+      input.value = '';
+      // input.click() はユーザーのタップ操作の中で直接実行する。
+      input.click();
+    });
+  });
+
+  input.addEventListener('change', async () => {
+    const file = input.files && input.files[0];
+    if (!file || !selectedCell) return;
+    if (!file.type.startsWith('image/')) { announce('画像ファイルを選択してください。'); return; }
+    const slot = cells.indexOf(selectedCell);
+    try {
+      await storePhoto(slot, file);
+      showPhoto(selectedCell, file);
+      updateActionButtons();
+      announce('写真を保存しました。同じブラウザで次回開いたときも復元されます。');
+    } catch (error) {
+      console.error(error);
+      // 端末の保存領域が使えない場合も、このページを開いている間は表示する。
+      showPhoto(selectedCell, file);
+      updateActionButtons();
+      announce('写真は表示しましたが、端末内に保存できませんでした。ブラウザの保存設定を確認してください。');
+    }
+  });
+
+  function updateActionButtons() {
+    const allFilled = cells.every(cell => cell.querySelector('img'));
+    saveButton.hidden = !allFilled;
+    xButton.hidden = !allFilled;
+    instagramButton.hidden = !allFilled;
+  }
+
+  function drawCover(ctx, img, x, y, size) {
+    const scale = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+    const width = img.naturalWidth * scale;
+    const height = img.naturalHeight * scale;
+    const drawX = x + (size - width) / 2;
+    const drawY = y + (size - height) / 2;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, size, size); ctx.clip();
+    ctx.drawImage(img, drawX, drawY, width, height);
+    ctx.restore();
+  }
+
+  function loadImage(img) {
+    return new Promise((resolve, reject) => {
+      if (img.complete && img.naturalWidth) return resolve();
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('カード画像を読み込めませんでした。'));
+    });
+  }
+
+  async function createCardBlob() {
+    const outputSize = 1200;
+    const canvas = document.createElement('canvas');
+    canvas.width = outputSize;
+    canvas.height = 1380;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('画像を作成できませんでした。');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = '#111111';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 58px sans-serif';
+    ctx.fillText(`期間：${periodSelect.value}`, outputSize / 2, 118);
+
+    const gridX = 40, gridY = 210, gridSize = 1120, cellSize = gridSize / 3;
+    for (let i = 0; i < cells.length; i++) {
+      const img = cells[i].querySelector('img');
+      if (!img) throw new Error('まだ写真が入っていないマスがあります。');
+      await loadImage(img);
+      const col = i % 3, row = Math.floor(i / 3);
+      const x = gridX + col * cellSize, y = gridY + row * cellSize;
+      drawCover(ctx, img, x, y, cellSize);
+
+      // 各マスの左上に番号を描画
+      const badgeX = x + 48, badgeY = y + 48;
+      ctx.fillStyle = 'rgba(0,0,0,.76)';
+      ctx.beginPath(); ctx.arc(badgeX, badgeY, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 38px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), badgeX, badgeY + 1);
+    }
+
+    // 外周とマスの区切りを黒色で描く
+    ctx.strokeStyle = '#000000'; ctx.lineWidth = 12;
+    ctx.strokeRect(24, 24, 1152, 1332);
+    ctx.lineWidth = 9; ctx.strokeRect(gridX, gridY, gridSize, gridSize);
+    for (let i = 1; i <= 2; i++) {
+      const x = gridX + i * cellSize, y = gridY + i * cellSize;
+      ctx.beginPath(); ctx.moveTo(x, gridY); ctx.lineTo(x, gridY + gridSize); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(gridX, y); ctx.lineTo(gridX + gridSize, y); ctx.stroke();
+    }
+
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG画像の作成に失敗しました。')), 'image/png');
+    });
+  }
+
+  function downloadBlob(blob) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `明石の観光に灯を_${periodSelect.value}_ビンゴカード.png`;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
+  saveButton.addEventListener('click', async () => {
+    try { const blob = await createCardBlob(); downloadBlob(blob); announce('ビンゴカード画像を保存しました。'); }
+    catch (error) { console.error(error); announce(error.message || '画像を保存できませんでした。'); }
+  });
+
+  xButton.addEventListener('click', async () => {
+    // Xの投稿画面ではWeb上から画像を直接添付できないため、画像を保存して投稿画面を開く。
+    const intentUrl = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(hashtag);
+    window.open(intentUrl, '_blank');
+    try {
+      const blob = await createCardBlob(); downloadBlob(blob);
+      announce('画像を保存しました。Xの投稿画面で画像を添付してください。ハッシュタグは入力済みです。');
+    } catch (error) { console.error(error); announce(error.message || '投稿用画像を作成できませんでした。'); }
+  });
+
+  instagramButton.addEventListener('click', async () => {
+    copyHashtag(); // Instagramアプリ側でキャプションが引き継がれない場合に貼り付けられるようにする
+    try {
+      const blob = await createCardBlob();
+      const file = new File([blob], `明石の観光に灯を_${periodSelect.value}_ビンゴカード.png`, { type: 'image/png' });
+      const shareData = { files: [file], title: '明石の観光に”灯”を', text: hashtag };
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share(shareData);
+        announce('共有画面を開きました。Instagramを選んで投稿してください。');
+      } else {
+        downloadBlob(blob);
+        window.open('https://www.instagram.com/', '_blank', 'noopener');
+        announce('画像を保存しました。Instagramで新規投稿を選び、画像とハッシュタグを追加してください。');
+      }
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+      console.error(error);
+      try { const blob = await createCardBlob(); downloadBlob(blob); window.open('https://www.instagram.com/', '_blank'); } catch (_) {}
+      announce('画像を保存しました。Instagramで画像を選び、コピーされたハッシュタグをキャプションに貼り付けてください。');
+    }
+  });
+
+  // 同じページを開いた後の写真復元を開始
+  restorePhotos();
+  window.addEventListener('pagehide', () => {
+    for (const url of previewUrls) URL.revokeObjectURL(url);
+  });
+})();
+</script>
+</body>
+</html>
