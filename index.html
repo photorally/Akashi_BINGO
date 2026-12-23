@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#b9e6e3">
-<title>明石の観光に灯を</title>
+<title>BINGO!!｜明石公園・明石城フォトラリー</title>
 <style>
   * { box-sizing: border-box; }
   html { min-height: 100%; }
@@ -44,23 +44,38 @@
     border: 0; border-radius: 9px; background: #171717;
     color: #fff; font-size: 15px; font-weight: 750; cursor: pointer;
   }
+  .title-wrap {
+    position: relative; width: min(100%, 560px);
+    margin: 5px 0 24px; padding: 16px 8px 17px;
+    text-align: center;
+  }
+  .title-kicker {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 11px; margin: 0 0 8px; color: #3f5968;
+    font-size: clamp(10px, 2.6vw, 12px); font-weight: 750;
+    letter-spacing: .2em; text-transform: uppercase;
+  }
+  .title-kicker::before, .title-kicker::after {
+    content: ""; display: block; width: 22px; height: 1px;
+    background: #718b99;
+  }
   h1 {
-    margin: 5px 0 22px; text-align: center;
-    font-size: clamp(27px, 7vw, 42px); line-height: 1.3;
-    font-weight: 900; letter-spacing: .02em;
+    margin: 0; text-align: center;
+    font-size: clamp(30px, 8.3vw, 55px); line-height: 1.2;
+    font-weight: 900; letter-spacing: -.045em;
+    color: #111111; text-shadow: none;
+    white-space: nowrap;
   }
-  .light { color: #e0ad00; }
-  .period-wrap {
-    width: min(92vw, 470px); margin: 0 0 17px;
-    display: flex; flex-direction: column; gap: 7px;
+  .light {
+    display: inline-block; margin: 0 .015em;
+    color: #c49a3a; text-shadow: none;
   }
-  .period-wrap label { font-size: 14px; font-weight: 800; }
-  #periodSelect {
-    width: 100%; min-height: 46px; padding: 10px 42px 10px 13px;
-    border: 1.5px solid #222; border-radius: 8px;
-    background: rgba(255,255,255,.94); color: #111;
-    font-size: 16px; font-weight: 700;
+  .title-rule {
+    width: min(58%, 210px); height: 2px; margin: 13px auto 0;
+    border-radius: 999px; background: #526f80;
   }
+  .title-main { margin: 0; color: #111; font-size: clamp(42px, 12vw, 68px); line-height: 1; font-weight: 950; letter-spacing: .025em; }
+  .title-sub { margin: 12px 0 0; color: #222; font-size: clamp(17px, 4.8vw, 25px); font-weight: 850; letter-spacing: .04em; }
   .board {
     width: min(92vw, 470px); aspect-ratio: 1 / 1;
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -146,15 +161,12 @@
       <button class="notice-close" id="noticeClose" type="button">閉じる</button>
     </div>
   </div>
-  <h1>明石の観光に<span class="light">”灯”</span>を</h1>
-
-  <div class="period-wrap">
-    <label for="periodSelect">期間を選択</label>
-    <select id="periodSelect">
-      <option value="実証実験用">実証実験用</option>
-      <option value="本番用">本番用</option>
-    </select>
-  </div>
+  <header class="title-wrap">
+    <div class="title-kicker">Akashi - Photos - Larry</div>
+    <h1 class="title-main">BINGO!!</h1>
+    <p class="title-sub">明石公園/明石城フォトラリー</p>
+    <div class="title-rule" aria-hidden="true"></div>
+  </header>
 
   <main class="board" id="board" aria-label="写真ビンゴカード">
     <button class="cell" type="button" aria-label="1マス目に写真を追加"><span class="cell-number">1</span><span class="placeholder">＋</span></button>
@@ -191,7 +203,6 @@
   const saveButton = document.getElementById('saveButton');
   const xButton = document.getElementById('xButton');
   const instagramButton = document.getElementById('instagramButton');
-  const periodSelect = document.getElementById('periodSelect');
   const statusMessage = document.getElementById('statusMessage');
   const noticeOverlay = document.getElementById('noticeOverlay');
   const noticeClose = document.getElementById('noticeClose');
@@ -206,24 +217,6 @@
   function copyHashtag() {
     try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(hashtag).catch(() => {}); } catch (_) {}
   }
-
-  // Cookieには容量の小さい設定値を保存。写真本体はIndexedDBに保存する。
-  function setCookie(name, value, days = 365) {
-    try {
-      document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; max-age=${days * 86400}; path=/; SameSite=Lax`;
-    } catch (_) { /* file:// などCookie非対応環境ではIndexedDB側を利用 */ }
-  }
-  function getCookie(name) {
-    try {
-      const prefix = encodeURIComponent(name) + '=';
-      const found = document.cookie.split('; ').find(item => item.startsWith(prefix));
-      return found ? decodeURIComponent(found.slice(prefix.length)) : null;
-    } catch (_) { return null; }
-  }
-  const savedPeriod = getCookie('akashiBingoPeriod');
-  if (savedPeriod === '実証実験用' || savedPeriod === '本番用') periodSelect.value = savedPeriod;
-  periodSelect.addEventListener('change', () => setCookie('akashiBingoPeriod', periodSelect.value));
-  setCookie('akashiBingoPeriod', periodSelect.value);
 
   // 起動時の注意ダイアログは、閉じるボタンが押されるまで画面中央に表示する。
   noticeClose.addEventListener('click', (event) => {
@@ -327,11 +320,27 @@
     }
   }
 
+  function showDeleteConfirmation(index) {
+    return new Promise(resolve => {
+      const overlay = document.createElement('div');
+      overlay.className = 'notice-overlay';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-labelledby', 'deleteNoticeTitle');
+      overlay.innerHTML = `<div class="notice-dialog"><h2 id="deleteNoticeTitle">写真の削除確認</h2><p>${index + 1}マス目の写真を削除しますか？<br><br>削除すると、このブラウザに保存されている写真も消去されます。この操作は取り消せません。</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:9px"><button class="notice-close" type="button" data-choice="cancel" style="background:#e8edf0;color:#222">キャンセル</button><button class="notice-close" type="button" data-choice="delete">削除する</button></div></div>`;
+      document.body.appendChild(overlay);
+      const finish = value => { overlay.remove(); resolve(value); };
+      overlay.querySelector('[data-choice="cancel"]').addEventListener('click', () => finish(false));
+      overlay.querySelector('[data-choice="delete"]').addEventListener('click', () => finish(true));
+      overlay.addEventListener('click', e => { if (e.target === overlay) finish(false); });
+    });
+  }
+
   cells.forEach((cell, index) => {
     cell.addEventListener('click', async () => {
       // 写真が入っているマスは、最初のタップで削除確認だけを行う。
       if (cell.querySelector('img')) {
-        const confirmed = window.confirm(`${index + 1}マス目の写真を削除しますか？\n削除すると、保存されている写真も消去されます。`);
+        const confirmed = await showDeleteConfirmation(index);
         if (!confirmed) return;
         try {
           await deleteSavedPhoto(index);
@@ -402,17 +411,19 @@
     const outputSize = 1200;
     const canvas = document.createElement('canvas');
     canvas.width = outputSize;
-    canvas.height = 1380;
+    canvas.height = 1450;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('画像を作成できませんでした。');
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.fillStyle = '#111111';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = 'bold 58px sans-serif';
-    ctx.fillText(`期間：${periodSelect.value}`, outputSize / 2, 118);
+    ctx.font = '900 100px sans-serif';
+    ctx.fillText('BINGO!!', outputSize / 2, 88);
+    ctx.font = 'bold 42px sans-serif';
+    ctx.fillText('明石公園/明石城フォトラリー', outputSize / 2, 165);
 
-    const gridX = 40, gridY = 210, gridSize = 1120, cellSize = gridSize / 3;
+    const gridX = 40, gridY = 250, gridSize = 1120, cellSize = gridSize / 3;
     for (let i = 0; i < cells.length; i++) {
       const img = cells[i].querySelector('img');
       if (!img) throw new Error('まだ写真が入っていないマスがあります。');
@@ -432,7 +443,7 @@
 
     // 外周とマスの区切りを黒色で描く
     ctx.strokeStyle = '#000000'; ctx.lineWidth = 12;
-    ctx.strokeRect(24, 24, 1152, 1332);
+    ctx.strokeRect(24, 24, 1152, 1402);
     ctx.lineWidth = 9; ctx.strokeRect(gridX, gridY, gridSize, gridSize);
     for (let i = 1; i <= 2; i++) {
       const x = gridX + i * cellSize, y = gridY + i * cellSize;
@@ -449,7 +460,7 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `明石の観光に灯を_${periodSelect.value}_ビンゴカード.png`;
+    link.download = `明石公園_明石城フォトラリー_BINGO.png`;
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
@@ -473,8 +484,8 @@
     copyHashtag(); // Instagramアプリ側でキャプションが引き継がれない場合に貼り付けられるようにする
     try {
       const blob = await createCardBlob();
-      const file = new File([blob], `明石の観光に灯を_${periodSelect.value}_ビンゴカード.png`, { type: 'image/png' });
-      const shareData = { files: [file], title: '明石の観光に”灯”を', text: hashtag };
+      const file = new File([blob], `明石公園_明石城フォトラリー_BINGO.png`, { type: 'image/png' });
+      const shareData = { files: [file], title: '明石公園/明石城フォトラリー BINGO!!', text: hashtag };
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share(shareData);
         announce('共有画面を開きました。共有先のアプリを選択してください。');
