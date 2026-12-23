@@ -102,9 +102,8 @@
   }
   .action-button.secondary { background: #fff; color: #111; border: 1.5px solid #222; }
   .action-button.x-button { background: #000; color: #fff; border: 1px solid #000; }
-  .action-button.instagram-button {
-    background: linear-gradient(115deg, #833ab4 0%, #c13584 38%, #e1306c 68%, #f77737 100%);
-    color: #fff; border: 0;
+  .action-button.share-button {
+    background: #1677d2; color: #fff; border: 1px solid #1268bb;
   }
   .action-button[hidden] { display: none; }
   .hint { margin: 13px 0 0; color: #273b39; font-size: 13px; text-align: center; line-height: 1.6; }
@@ -141,7 +140,8 @@
       <h2 id="noticeTitle">ご利用前の注意</h2>
       <p>
         撮影した写真は、このブラウザ内（IndexedDB）に保存されます。期間設定にはCookieを使用します。<br><br>
-        ブラウザのデータ削除、プライベートモードの利用、端末・ブラウザの変更などにより、保存した写真が消える場合があります。
+        ブラウザのデータ削除、プライベートモードの利用、端末・ブラウザの変更などにより、保存した写真が消える場合があります。<br><br>
+        明石公園内の明石城跡には、国の重要文化財に指定されている櫓があります。地面に穴を掘ったり、樹木に傷をつけたりしないよう、十分にご注意ください。また、写真撮影の際は周囲や足元の安全をよく確認し、他の来園者の妨げにならないようご配慮ください。
       </p>
       <button class="notice-close" id="noticeClose" type="button">閉じる</button>
     </div>
@@ -172,7 +172,7 @@
   <div class="actions">
     <button class="action-button secondary" id="saveButton" hidden>画像を保存する</button>
     <button class="action-button x-button" id="xButton" hidden>Xに投稿する</button>
-    <button class="action-button instagram-button" id="instagramButton" hidden>Instagramに投稿する</button>
+    <button class="action-button share-button" id="instagramButton" hidden>他のアプリで共有</button>
   </div>
   <p class="hint">マスをタップすると、スマートフォンでは背面カメラの起動を試みます。<br>端末・ブラウザによっては写真ライブラリが表示されます。</p>
   <p class="hint" id="statusMessage" role="status" aria-live="polite"></p>
@@ -181,7 +181,6 @@
       <div class="committee">明石の観光に”灯”を　実行委員会</div>
       <div>後援：○○高校</div>
     </footer>
-    <div class="counter">このページを開いた回数：<span id="openCount">1</span>回</div>
   </div>
 
 <script>
@@ -192,12 +191,11 @@
   const saveButton = document.getElementById('saveButton');
   const xButton = document.getElementById('xButton');
   const instagramButton = document.getElementById('instagramButton');
-  const countElement = document.getElementById('openCount');
   const periodSelect = document.getElementById('periodSelect');
   const statusMessage = document.getElementById('statusMessage');
   const noticeOverlay = document.getElementById('noticeOverlay');
   const noticeClose = document.getElementById('noticeClose');
-  const hashtag = '#明石の観光に”灯”を';
+  const hashtag = '#明石の観光に灯を';
   const dbName = 'akashiTourismBingoDB';
   const storeName = 'photos';
   let selectedCell = null;
@@ -234,14 +232,6 @@
     noticeOverlay.hidden = true;
     noticeOverlay.setAttribute('aria-hidden', 'true');
   });
-
-  // 起動回数（同じブラウザ内）
-  try {
-    const countKey = 'akashiTourismOpenCount';
-    const count = Number(localStorage.getItem(countKey) || 0) + 1;
-    localStorage.setItem(countKey, String(count));
-    countElement.textContent = String(count);
-  } catch (_) { countElement.textContent = '—'; }
 
   function openDatabase() {
     if (dbPromise) return dbPromise;
@@ -445,17 +435,17 @@
       const shareData = { files: [file], title: '明石の観光に”灯”を', text: hashtag };
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share(shareData);
-        announce('共有画面を開きました。Instagramを選んで投稿してください。');
+        announce('共有画面を開きました。共有先のアプリを選択してください。');
       } else {
         downloadBlob(blob);
         window.open('https://www.instagram.com/', '_blank', 'noopener');
-        announce('画像を保存しました。Instagramで新規投稿を選び、画像とハッシュタグを追加してください。');
+        announce('画像を保存しました。共有したいアプリを開き、画像とハッシュタグを追加してください。');
       }
     } catch (error) {
       if (error && error.name === 'AbortError') return;
       console.error(error);
       try { const blob = await createCardBlob(); downloadBlob(blob); window.open('https://www.instagram.com/', '_blank'); } catch (_) {}
-      announce('画像を保存しました。Instagramで画像を選び、コピーされたハッシュタグをキャプションに貼り付けてください。');
+      announce('画像を保存しました。共有したいアプリで画像を選び、コピーされたハッシュタグを貼り付けてください。');
     }
   });
 
